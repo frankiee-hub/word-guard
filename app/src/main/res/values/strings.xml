@@ -1,0 +1,3 @@
+<resources>
+    <string name="service_description">Parental control: scrambles text containing blocked words. Does not store or send anything.</string>
+</resources>
