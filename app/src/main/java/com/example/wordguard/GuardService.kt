@@ -7,54 +7,40 @@ import android.view.accessibility.AccessibilityNodeInfo
 
 class GuardService : AccessibilityService() {
 
-    // EDIT THIS LIST. Write words in plain lowercase letters/digits only,
-    // no spaces or punctuation. Matching ignores case, spaces, dots and leetspeak.
-    private val blockedWords = listOf(
-        "discordgg",        // matches discord.gg/... invite links
-        "discordcominvite", // matches discord.com/invite/...
-        "examplebadword"
-    )
-
-    // What happens on a match.
-    private val scrambleText = true
-    private val goHome = true
-
-    private var lastActionMs = 0L
+    private var last = 0L
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null || event.eventType != AccessibilityEvent.TYPE_VIEW_TEXT_CHANGED) return
         if (event.isPassword) return
 
-        // Debounce so our own text change doesn't re-trigger us.
+        // Debounce so our own edit doesn't re-trigger us.
         val now = System.currentTimeMillis()
-        if (now - lastActionMs < 700) return
+        if (now - last < 700) return
 
-        val text = event.text.joinToString("") { it ?: "" }
-        if (text.isEmpty() || !containsBlocked(text)) return
+        val text = event.text.joinToString("") { it.toString() }
+        if (text.isEmpty()) return
 
-        lastActionMs = now
-        if (scrambleText) scramble(event.source)
-        if (goHome) performGlobalAction(GLOBAL_ACTION_HOME)
+        val words = Prefs.words(this)
+        if (!hit(text, words)) return
+
+        last = now
+        if (Prefs.scramble(this)) scramble(event.source, words)
+        if (Prefs.goHome(this)) performGlobalAction(GLOBAL_ACTION_HOME)
     }
 
-    private fun containsBlocked(raw: String): Boolean {
-        val clean = raw.lowercase()
-            .map { LEET[it] ?: it }
-            .filter { it.isLetterOrDigit() }
-            .joinToString("")
-        return blockedWords.any { clean.contains(it) }
+    private fun hit(raw: String, words: List<String>): Boolean {
+        val clean = Prefs.normalize(raw)
+        return words.any { clean.contains(it) }
     }
 
-    private fun scramble(node: AccessibilityNodeInfo?) {
+    private fun scramble(node: AccessibilityNodeInfo?, words: List<String>) {
         node ?: return
         val original = node.text?.toString() ?: return
-        // Shuffle until the result no longer contains a blocked word.
-        var result = original
-        repeat(10) {
-            result = original.toList().shuffled().joinToString("")
-            if (!containsBlocked(result)) return@repeat
+        var result = "#".repeat(original.length)
+        for (i in 1..10) {
+            val s = original.toList().shuffled().joinToString("")
+            if (!hit(s, words)) { result = s; break }
         }
-        if (containsBlocked(result)) result = "#".repeat(original.length)
         val args = Bundle().apply {
             putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, result)
         }
@@ -62,11 +48,4 @@ class GuardService : AccessibilityService() {
     }
 
     override fun onInterrupt() {}
-
-    companion object {
-        private val LEET = mapOf(
-            '0' to 'o', '1' to 'i', '3' to 'e', '4' to 'a',
-            '5' to 's', '7' to 't', '@' to 'a', '$' to 's', '!' to 'i'
-        )
-    }
 }
