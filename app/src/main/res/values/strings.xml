@@ -1,3 +1,3 @@
 <resources>
-    <string name="service_description">Parental control: scrambles text containing blocked words. Does not store or send anything.</string>
+    <string name="service_description">Closes apps you chose to block, scrambles blocked words, and in strict mode closes risky Settings pages. Works only on this device: nothing is stored online or sent anywhere.</string>
 </resources>
