@@ -1,8 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Deliberately NO INTERNET permission: nothing can leave the device. -->
+
+    <!-- Optional: lets FocusGuard set and keep the Private DNS filter itself.
+         Android never grants this automatically; it needs a one-time command from a computer. -->
+    <uses-permission
+        android:name="android.permission.WRITE_SECURE_SETTINGS"
+        tools:ignore="ProtectedPermissions" />
+
+    <!-- Lets the app list the apps that have a launcher icon (needed on Android 11+). -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
+
     <application
-        android:label="WordGuard"
+        android:label="FocusGuard"
         android:allowBackup="false"
         android:theme="@android:style/Theme.DeviceDefault.Light">
 
@@ -12,11 +32,27 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <activity android:name=".WordGuardActivity" android:exported="false" />
+        <activity android:name=".AppBlockActivity" android:exported="false" />
+        <activity android:name=".SiteBlockActivity" android:exported="false" />
+        <activity android:name=".StrictActivity" android:exported="false" />
+
+        <receiver
+            android:name=".AdminReceiver"
+            android:exported="true"
+            android:permission="android.permission.BIND_DEVICE_ADMIN">
+            <meta-data
+                android:name="android.app.device_admin"
+                android:resource="@xml/device_admin" />
+            <intent-filter>
+                <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".GuardService"
             android:exported="false"
-            android:label="WordGuard"
+            android:label="FocusGuard"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
