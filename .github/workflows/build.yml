@@ -12,13 +12,23 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      # If a file called WordGuard.zip sits in the repo, build from it (so you can update by
+      # uploading that ONE file). Otherwise build from the repo's own files.
+      - name: Choose the source
+        run: |
+          if [ -f WordGuard.zip ]; then
+            rm -rf src_zip && mkdir src_zip && unzip -q WordGuard.zip -d src_zip
+            echo "SRC=src_zip/WordGuard" >> "$GITHUB_ENV"
+          else
+            echo "SRC=." >> "$GITHUB_ENV"
+          fi
       - name: Accept Android SDK licenses
         run: yes | sdkmanager --licenses || true
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.7
-      - run: gradle assembleDebug --no-daemon
+      - run: gradle assembleDebug --no-daemon -p "$SRC"
       - uses: actions/upload-artifact@v4
         with:
-          name: WordGuard-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          name: FocusGuard-debug-apk
+          path: ${{ env.SRC }}/app/build/outputs/apk/debug/*.apk
